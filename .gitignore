@@ -4,6 +4,9 @@
 # Of course don't ignore the .gitignore
 !.gitignore
 
+# Shared prettier config
+!.prettierrc
+
 # But begin allowing from subdirectories
 !*/
 
