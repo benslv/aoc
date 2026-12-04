@@ -7,24 +7,32 @@ function zip(arrays: Array<string>) {
 	return arrays[0].split("").map((_, i) => arrays.map((arr) => arr[i]));
 }
 
+function allSame(row: (string | undefined)[]) {
+	let first: string | undefined;
+
+	for (const c of row) {
+		if (c === "?" || c === undefined) continue;
+		if (first === undefined) first = c;
+		else if (c !== first) return false;
+	}
+
+	return true;
+}
+
 function process(barcode: string) {
-	let ans = 0;
 	for (let n = 1; n <= barcode.length; n++) {
+		if (n === barcode.length) return n;
+
 		const regex = new RegExp(`.{1,${n}}`, "g");
 
 		const group = barcode.match(regex) ?? [];
 
-		const zippedFiltered = zip(group).map((g) =>
-			g.filter((x) => x !== "?" && x !== undefined)
-		);
-
-		if (zippedFiltered.every((row) => new Set(row).size <= 1)) {
-			ans += n;
-			break;
+		if (zip(group).every(allSame)) {
+			return n;
 		}
 	}
 
-	return ans;
+	return 0;
 }
 
 function partOne(inp: Array<string>) {
