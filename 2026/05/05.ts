@@ -1,3 +1,4 @@
+import { bench, run } from "mitata";
 import { readInput } from "../utils";
 
 const functions = {
@@ -7,7 +8,7 @@ const functions = {
 		parseInt(val.toString().replaceAll(A, B), 10),
 	octal: (val: number) => parseInt(val.toString(8)),
 	backspace: (val: number) => Math.floor(val / 10),
-	append: (A: string) => (val: number) => parseInt(val.toString() + A)
+	append: (A: string) => (val: number) => val * 10 ** A.length + parseInt(A)
 };
 
 function toFunction(str: string) {
@@ -20,7 +21,8 @@ function toFunction(str: string) {
 	}
 
 	if (str.includes("->")) {
-		return functions.replace(str.at(0)!, str.at(-1)!);
+		const [from, to] = str.split("->");
+		return functions.replace(from, to);
 	}
 
 	if (str === "oct") {
@@ -43,16 +45,16 @@ const buttons = input
 
 function partOne() {
 	let todo = new Set<number>([0]);
-	const seen = new Set<number>([]);
+	const seen = new Set<number>([0]);
 
 	for (let i = 0; i <= 3; i++) {
 		const next = new Set<number>();
 		for (const num of todo) {
-			seen.add(num);
 			for (const button of buttons) {
 				const result = button(num);
 
 				next.add(result);
+				seen.add(result);
 			}
 		}
 
@@ -62,28 +64,33 @@ function partOne() {
 	return Array.from(seen).reduce((acc, val) => acc + val);
 }
 
-console.log("Part 1:", partOne());
-
 function partTwo() {
 	let todo = new Set<number>([0]);
-	const seen = new Set<number>([]);
+	const seen = new Set<number>([0]);
 
 	while (todo.size > 0) {
+		const next = new Set<number>();
 		for (const num of todo) {
-			seen.add(num);
 			for (const button of buttons) {
 				const result = button(num);
 
 				if (result > 9999) continue;
 
-				todo.add(result);
+				if (!seen.has(result)) {
+					next.add(result);
+					seen.add(result);
+				}
 			}
-
-			todo = todo.difference(seen);
 		}
+		todo = next;
 	}
 
 	return Array.from(seen).reduce((acc, val) => acc + val);
 }
 
+console.log("Part 1:", partOne());
 console.log("Part 2:", partTwo());
+
+bench("Part 1", partOne);
+bench("Part 1", partTwo);
+run();
