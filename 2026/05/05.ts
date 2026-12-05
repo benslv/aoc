@@ -34,53 +34,6 @@ function toFunction(str: string) {
 	return functions.append(str);
 }
 
-function pipe(input: number, fns: Array<Function>, part2 = false): number {
-	return fns.reduce((acc, fn) => {
-		const result = fn(acc);
-
-		if (part2 && result > 9999) return acc;
-
-		return result;
-	}, input);
-}
-
-function permutationsWithRepetition<T>(
-	items: Array<T>,
-	length: number
-): Array<Array<T>> {
-	const results: Array<Array<T>> = [];
-	const current: Array<T> = [];
-
-	function backtrack(startIndex: number): void {
-		if (current.length === length) {
-			results.push([...current]);
-			return;
-		}
-
-		for (let i = startIndex; i < items.length; i++) {
-			current.push(items[i]);
-			backtrack(0);
-			current.pop();
-		}
-	}
-
-	backtrack(0);
-	return results;
-}
-
-function permutationsUpToLength<T>(
-	arr: Array<T>,
-	length: number
-): Array<Array<T>> {
-	const combinations: Array<Array<T>> = [];
-
-	for (let i = 0; i <= length; i++) {
-		combinations.push(...permutationsWithRepetition(arr, i));
-	}
-
-	return combinations;
-}
-
 const [input] = await readInput();
 
 const buttons = input
@@ -89,31 +42,48 @@ const buttons = input
 	.map(toFunction);
 
 function partOne() {
-	const numbers = new Set<number>();
+	let todo = new Set<number>([0]);
+	const seen = new Set<number>([]);
 
-	const combinations = permutationsUpToLength(buttons, 3);
+	for (let i = 0; i <= 3; i++) {
+		const next = new Set<number>();
+		for (const num of todo) {
+			seen.add(num);
+			for (const button of buttons) {
+				const result = button(num);
 
-	for (const c of combinations) {
-		const result = pipe(0, c);
-		numbers.add(result);
+				next.add(result);
+			}
+		}
+
+		todo = next;
 	}
 
-	return Array.from(numbers).reduce((acc, val) => acc + val, 0);
+	return Array.from(seen).reduce((acc, val) => acc + val);
 }
 
-console.log(partOne());
+console.log("Part 1:", partOne());
 
 function partTwo() {
-	const numbers = new Set<number>();
+	let todo = new Set<number>([0]);
+	const seen = new Set<number>([]);
 
-	const combinations = permutationsUpToLength(buttons, 9);
+	while (todo.size > 0) {
+		for (const num of todo) {
+			seen.add(num);
+			for (const button of buttons) {
+				const result = button(num);
 
-	for (const c of combinations) {
-		const result = pipe(0, c, true);
-		numbers.add(result);
+				if (result > 9999) continue;
+
+				todo.add(result);
+			}
+
+			todo = todo.difference(seen);
+		}
 	}
 
-	return Array.from(numbers).reduce((acc, val) => acc + val, 0);
+	return Array.from(seen).reduce((acc, val) => acc + val);
 }
 
-console.log(partTwo());
+console.log("Part 2:", partTwo());
