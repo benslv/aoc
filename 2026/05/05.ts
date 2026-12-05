@@ -92,5 +92,5 @@ console.log("Part 1:", partOne());
 console.log("Part 2:", partTwo());
 
 bench("Part 1", partOne);
-bench("Part 1", partTwo);
+bench("Part 2", partTwo);
 run();
