@@ -1,4 +1,5 @@
-import { bench } from "mitata";
+import assert from "assert";
+import { bench, run } from "mitata";
 import { readInput } from "../utils";
 
 const input = await readInput();
@@ -29,49 +30,112 @@ function makeConnectionMap(input: Array<string>) {
 function partOne() {
 	const map = makeConnectionMap(input);
 
-	while (map.size > 1) {
-		const toDelete = new Set<string>();
-		for (const [light, connections] of map.entries()) {
-			if (connections.size < 4) {
-				toDelete.add(light);
-			}
-		}
+	const width = Math.sqrt(map.size);
 
-		for (const light of toDelete) {
-			for (const c of map.get(light)!) {
-				map.get(c)?.delete(light);
-			}
+	// Find all corners.
+	const corners = map
+		.entries()
+		.filter(([, connections]) => connections.size === 2)
+		.toArray();
 
-			map.delete(light);
+	// Pick one of the corners.
+	const [firstCornerId] = corners.at(0)!;
+
+	// Get distances to all points from that corner.
+	const firstCornerDistances = getShortestDistancesFromLight(
+		map,
+		firstCornerId
+	);
+
+	const [adjacentCornerId] = corners.find(
+		([id]) => firstCornerDistances.get(id) === width - 1
+	)!;
+
+	const adjacentCornerDistances = getShortestDistancesFromLight(
+		map,
+		adjacentCornerId
+	);
+
+	const [centralLightId] = firstCornerDistances
+		.entries()
+		.find(
+			([id, distance]) =>
+				distance === width - 1 && adjacentCornerDistances.get(id) === distance
+		)!;
+
+	return centralLightId;
+}
+
+function getShortestDistancesFromLight(
+	map: Map<string, Set<string>>,
+	lightId: string
+): Map<string, number> {
+	const distances = new Map<string, number>();
+
+	distances.set(lightId, 0);
+
+	const queue = [lightId];
+
+	while (queue.length > 0) {
+		const current = queue.shift()!;
+		const currentDist = distances.get(current)!;
+		const neighbours = map.get(current);
+
+		if (!neighbours) continue;
+
+		for (const n of neighbours) {
+			if (!distances.has(n)) {
+				distances.set(n, currentDist + 1);
+				queue.push(n);
+			}
 		}
 	}
 
-	return map.keys().toArray().at(0);
+	return distances;
 }
 
 function partTwo() {
 	const map = makeConnectionMap(input);
 
-	const grid = new Map<number, `${number},${number}`>();
-
-	// Get the width and height to prevent us placing lights OOB.
-	// Should help for corners and edges?
 	const width = Math.sqrt(map.size);
-	const height = width;
 
-	// Take one corner and define it to be top left.
-	// We can figure out transformations later.
-	const topLeftCorner = map
+	// Find all corners.
+	const corners = map
 		.entries()
-		.filter(([_, connections]) => connections.size === 2)
-		.take(1)
+		.filter(([, connections]) => connections.size === 2)
 		.toArray();
 
-	console.log(topLeftCorner);
+	// Pick one of the corners.
+	const [firstCornerId] = corners.at(0)!;
+
+	// Get distances to all points from that corner.
+	const firstCornerDistances = getShortestDistancesFromLight(
+		map,
+		firstCornerId
+	);
+
+	const [adjacentCornerId] = corners.find(
+		([id]) => firstCornerDistances.get(id) === width - 1
+	)!;
+
+	const adjacentCornerDistances = getShortestDistancesFromLight(
+		map,
+		adjacentCornerId
+	);
+
+	const toCoords = (id: string) => {
+		const d1 = firstCornerDistances.get(id);
+		const d2 = adjacentCornerDistances.get(id);
+
+		assert.ok(d1 && d2);
+
+		const x = (width - 1 + d1 - d2) / 2;
+		const y = d1 - x;
+	};
 }
 
-// console.log("Part 1:", partOne());
-partTwo();
+console.log("Part 1:", partOne());
+// partTwo();
 
 bench("Part 1", partOne);
-// run();
+run();
